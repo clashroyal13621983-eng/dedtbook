@@ -1,0 +1,655 @@
+{
+  "entities": {
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Shop profile and display preferences owned by a single authenticated shopkeeper.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the shop owner."
+        },
+        "shopName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the shop."
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Name of the shopkeeper."
+        },
+        "shopPhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]*$",
+          "description": "Optional shop contact phone number."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["تومان", "ریال"],
+          "description": "Preferred monetary unit."
+        },
+        "reminderSettings": {
+          "$ref": "#/entities/ReminderSettings",
+          "description": "Optional automated due-date reminder preferences."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "shopName", "ownerName", "shopPhone", "currency", "createdAt", "updatedAt"]
+    },
+    "ReminderSettings": {
+      "title": "ReminderSettings",
+      "description": "Owner-configured due-date SMS reminder queue rules stored inside ShopSettings.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether automated overdue reminder queue detection is enabled."
+        },
+        "daysAfterDue": {
+          "type": "integer",
+          "description": "Days after due date before reminding (0-180)."
+        },
+        "repeatEveryDays": {
+          "type": "integer",
+          "description": "Minimum cooldown days between reminders (1-90)."
+        },
+        "minBalance": {
+          "type": "number",
+          "description": "Minimum remaining balance threshold."
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["friendly", "due", "formal"],
+          "description": "Default reminder message tone."
+        },
+        "customTemplate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional custom Persian SMS reminder template."
+        },
+        "cardNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "pattern": "^[0-9\\-\\s]*$",
+          "description": "Optional default shop bank card number formatted for SMS reminders."
+        },
+        "defaultCardId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^$|^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional ID of the selected default card inside bankCards."
+        },
+        "bankCards": {
+          "type": "array",
+          "maxItems": 10,
+          "description": "Optional list of up to 10 shop bank cards ({ id, label, number }) for SMS reminders."
+        }
+      },
+      "required": ["enabled", "daysAfterDue", "repeatEveryDays", "minBalance", "tone", "customTemplate"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Shop credit customer / debtor record strictly isolated to its owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the shop owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Full name of the customer."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]*$",
+          "description": "Customer mobile or landline number (private PII)."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Optional customer address or location note (private PII)."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Optional internal shopkeeper notes."
+        },
+        "balance": {
+          "type": "number",
+          "description": "Net balance: positive means customer owes shop, negative means shop owes customer."
+        },
+        "totalDebt": {
+          "type": "number",
+          "description": "Effective cumulative debt issued (>= 0)."
+        },
+        "totalPaid": {
+          "type": "number",
+          "description": "Effective cumulative payments received (>= 0)."
+        },
+        "transactionCount": {
+          "type": "integer",
+          "description": "Total number of ledger transactions recorded for this customer (>= 0)."
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10,
+          "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Optional ISO reminder date (YYYY-MM-DD)."
+        },
+        "lastTransactionType": {
+          "type": "string",
+          "enum": ["none", "debt", "payment"],
+          "description": "Type of the most recent active transaction for dashboard preview."
+        },
+        "lastTransactionAmount": {
+          "type": "number",
+          "description": "Amount of the most recent active transaction (>= 0)."
+        },
+        "lastTransactionNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Short summary of the most recent active transaction."
+        },
+        "lastTransactionDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10,
+          "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO date of the most recent active transaction."
+        },
+        "lastTransactionMethod": {
+          "type": "string",
+          "enum": ["none", "cash", "card_to_card", "pos"],
+          "description": "Payment method of the most recent active transaction."
+        },
+        "lastRemindedDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10,
+          "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Optional ISO date (YYYY-MM-DD) when the customer was last sent a reminder."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "phone",
+        "address",
+        "notes",
+        "balance",
+        "totalDebt",
+        "totalPaid",
+        "transactionCount",
+        "dueDate",
+        "lastTransactionType",
+        "lastTransactionAmount",
+        "lastTransactionNote",
+        "lastTransactionDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Immutable debt (credit purchase), payment, reversal, or adjustment entry under a customer ledger.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the shop owner."
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent customer document ID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["debt", "payment"],
+          "description": "Entry polarity: debt (نسیه/بدهی) or payment (دریافت/پرداخت)."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["none", "cash", "card_to_card", "pos"],
+          "description": "Settlement method for payments."
+        },
+        "entryKind": {
+          "type": "string",
+          "enum": ["normal", "opening", "reversal", "adjustment"],
+          "description": "Immutable ledger entry kind."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "reversed"],
+          "description": "Terminal lock status once reversed via non-destructive counter-entry."
+        },
+        "relatedTransactionId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^$|^[a-zA-Z0-9_\\-]+$",
+          "description": "Original transaction ID referenced by a reversal or adjustment."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Audit reason recorded for reversals or adjustments."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive monetary amount (> 0 and <= 1000000000000)."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Optional note describing purchased items or payment details."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Transaction date in ISO format (YYYY-MM-DD)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "customerId", "type", "amount", "description", "date", "createdAt", "updatedAt"]
+    },
+    "Allocation": {
+      "title": "Allocation",
+      "description": "Append-only allocation mapping a payment transaction amount to a specific debt transaction.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the shop owner."
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent customer document ID."
+        },
+        "paymentTransactionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the payment transaction."
+        },
+        "debtTransactionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the debt transaction being settled."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Allocated positive amount (> 0 and <= 1000000000000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["ownerId", "customerId", "paymentTransactionId", "debtTransactionId", "amount", "createdAt"]
+    },
+    "Revision": {
+      "title": "Revision",
+      "description": "Append-only audit trail entry recording reversals and adjustments of ledger transactions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the shop owner."
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent customer document ID."
+        },
+        "originalTransactionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Original transaction being reversed or adjusted."
+        },
+        "reversalTransactionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Counter-entry transaction created to negate the original entry."
+        },
+        "replacementTransactionId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^$|^[a-zA-Z0-9_\\-]+$",
+          "description": "New replacement transaction ID when action is adjustment."
+        },
+        "action": {
+          "type": "string",
+          "enum": ["reversal", "adjustment"],
+          "description": "Type of correction performed."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Mandatory reason explaining why the correction occurred."
+        },
+        "previousType": {
+          "type": "string",
+          "enum": ["debt", "payment"],
+          "description": "Original transaction type."
+        },
+        "previousAmount": {
+          "type": "number",
+          "description": "Original transaction amount."
+        },
+        "newType": {
+          "type": "string",
+          "enum": ["none", "debt", "payment"],
+          "description": "Replacement transaction type (none for pure reversal)."
+        },
+        "newAmount": {
+          "type": "number",
+          "description": "Replacement transaction amount (0 for pure reversal)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "customerId",
+        "originalTransactionId",
+        "reversalTransactionId",
+        "action",
+        "reason",
+        "previousType",
+        "previousAmount",
+        "newType",
+        "newAmount",
+        "createdAt"
+      ]
+    },
+    "SharedDebtor": {
+      "title": "SharedDebtor",
+      "description": "Shared two-way real-time debtor document synchronized between Debtbook and MRFIFA GAME.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique shared debtor identifier matching the Firestore document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the shared shop owner account."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Customer full name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]*$",
+          "description": "Customer phone number."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Remaining debt amount (>= 0 and <= 1000000000000)."
+        },
+        "device": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Table or gaming console/device identifier from MRFIFA."
+        },
+        "createdAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Jalali date and time string when the shared debtor entry was created."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unpaid", "paid"],
+          "description": "Current settlement status."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Optional note or latest activity explanation."
+        },
+        "lastUpdatedBy": {
+          "type": "string",
+          "enum": ["debtbook", "mrfifa"],
+          "description": "Source program of the latest update to prevent infinite sync loops."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["id", "ownerId", "name", "phone", "amount", "device", "createdAt", "status", "note", "lastUpdatedBy", "updatedAt"]
+    },
+    "SharedAiEvent": {
+      "title": "SharedAiEvent",
+      "description": "Append-only shared AI event bus connecting Debtbook and MRFIFA GAME assistants.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the shared shop owner account."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "AI event type such as add_debt, add_payment, settle_debt, summarize_debtors, or status_change."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured event payload map (<= 20 keys)."
+        },
+        "sourceProgram": {
+          "type": "string",
+          "enum": ["debtbook", "mrfifa"],
+          "description": "Program that emitted this AI event."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the event was recorded."
+        }
+      },
+      "required": ["ownerId", "type", "payload", "sourceProgram", "createdAt"]
+    },
+    "SharedAiContext": {
+      "title": "SharedAiContext",
+      "description": "Shared live summary document read by both Debtbook and MRFIFA GAME AI assistants.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the shared shop owner account."
+        },
+        "totalDebt": {
+          "type": "number",
+          "description": "Total active unpaid debt across all debtors."
+        },
+        "activeDebtors": {
+          "type": "integer",
+          "description": "Count of active unpaid debtors."
+        },
+        "totalCustomers": {
+          "type": "integer",
+          "description": "Total number of customers."
+        },
+        "paidCustomers": {
+          "type": "integer",
+          "description": "Count of settled/paid customers."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["تومان", "ریال"],
+          "description": "Currency unit used for totals."
+        },
+        "summaryText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Concise Persian summary generated for shared AI display."
+        },
+        "topDebtors": {
+          "type": "array",
+          "description": "Up to 5 highest active debtors."
+        },
+        "mrfifaSummary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Optional summary text written by MRFIFA GAME."
+        },
+        "lastUpdatedBy": {
+          "type": "string",
+          "enum": ["debtbook", "mrfifa"],
+          "description": "Program that last updated this summary."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last summary update."
+        }
+      },
+      "required": ["ownerId", "totalDebt", "activeDebtors", "totalCustomers", "paidCustomers", "currency", "summaryText", "topDebtors", "lastUpdatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/shopSettings/{userId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Private shop configuration document keyed by the owner Firebase Auth UID."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Shop credit customer records isolated per ownerId."
+    },
+    "/customers/{customerId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Immutable ledger transactions scoped under each customer."
+    },
+    "/customers/{customerId}/allocations/{allocationId}": {
+      "schema": { "$ref": "#/entities/Allocation" },
+      "description": "Append-only payment-to-debt allocations scoped under each customer."
+    },
+    "/customers/{customerId}/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/Revision" },
+      "description": "Append-only correction and reversal audit history scoped under each customer."
+    },
+    "/shared_debtors/{debtorId}": {
+      "schema": { "$ref": "#/entities/SharedDebtor" },
+      "description": "Shared real-time two-way debtors collection synchronized between Debtbook and MRFIFA GAME."
+    },
+    "/shared_ai_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SharedAiEvent" },
+      "description": "Append-only shared AI event bus between Debtbook and MRFIFA GAME."
+    },
+    "/ai_context/{userId}": {
+      "schema": { "$ref": "#/entities/SharedAiContext" },
+      "description": "Shared AI context summary document keyed by the owner Firebase Auth UID."
+    }
+  }
+}
